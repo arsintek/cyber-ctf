@@ -153,8 +153,13 @@ start_srv() {   # start_srv <nama> <port> <dir> <perintah...>
     local log="$STATE_DIR/$name.log"
     # setsid + tutup semua fd: proses tidak boleh mewarisi stdin/stdout terminal,
     # kalau tidak shell pemanggil akan menggantung menunggu EOF.
-    ( cd "$dir" && setsid "$@" </dev/null >"$log" 2>&1 & echo $! >"$PID_DIR/$name.pid" )
+    ( cd "$dir" && setsid "$@" </dev/null >"$log" 2>&1 & )
     sleep 1
+    # $! adalah pid pembungkus setsid, bukan pid server. Ambil pid sebenarnya
+    # dari pemilik port supaya cleanup.sh bisa mematikannya dengan tepat.
+    local real_pid
+    real_pid="$(ss -tlnpH "sport = :$port" 2>/dev/null | grep -oP 'pid=\K[0-9]+' | head -1)"
+    [ -n "$real_pid" ] && echo "$real_pid" >"$PID_DIR/$name.pid"
     if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
         exec 3>&- 2>/dev/null || true
         echo -e "    [${GREEN}UP${NC}]   ${name}  http://127.0.0.1:${port}"
