@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Restricted Dashboard — Login</title>
+<style>
+  body{font-family:system-ui,Arial;background:#111827;color:#e5e7eb;display:flex;
+       align-items:center;justify-content:center;height:100vh;margin:0}
+  .card{background:#1f2937;padding:32px;border-radius:12px;width:340px}
+  h1{font-size:20px;margin:0 0 20px}
+  input{width:100%;padding:10px;margin-bottom:12px;box-sizing:border-box;
+        background:#111827;border:1px solid #374151;border-radius:6px;color:#e5e7eb}
+  button{width:100%;padding:10px;background:#2563eb;color:#fff;border:0;border-radius:6px;cursor:pointer}
+  #err{color:#f87171;font-size:13px;margin-top:10px}
+  #panel{display:none}
+  code{background:#111827;padding:2px 6px;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="login">
+    <h1>Restricted Dashboard</h1>
+    <input type="text" id="user" placeholder="Username" autocomplete="off">
+    <input type="password" id="pass" placeholder="Password" autocomplete="off">
+    <button onclick="validateAccess()">Sign In</button>
+    <div id="err"></div>
+  </div>
+  <div id="panel">
+    <h1>Welcome, admin</h1>
+    <p>Flag:</p>
+    <p><code id="flagOut"></code></p>
+  </div>
+</div>
+
+<script>
+// ===== VULNERABLE: semua rahasia ada di client =====
+// Kredensial ditulis sebagai escape hex (bukan enkripsi — hanya mengaburkan).
+var CREDS = {
+  user: '\x61\x64\x6d\x69\x6e',                       // admin
+  pass: '\x37\x66\x33\x61\x39\x63\x32\x65\x31\x62\x35\x64\x38\x66\x34\x61'  // 7f3a9c2e1b5d8f4a
+};
+
+// Flag disimpan sebagai deretan kode ASCII desimal
+var FLAG_CODES = '70,76,65,71,123,99,108,105,101,110,116,95,115,105,100,101,95,97,117,116,104,95,105,115,95,110,111,116,95,97,117,116,104,95,102,52,97,52,100,101,97,56,125';
+
+function retrieveFlag() {
+  return FLAG_CODES.split(',').map(function (n) {
+    return String.fromCharCode(parseInt(n, 10));
+  }).join('');
+}
+
+function grantAccess() {
+  document.getElementById('login').style.display = 'none';
+  document.getElementById('panel').style.display = 'block';
+  document.getElementById('flagOut').textContent = retrieveFlag();
+}
+
+function showError() {
+  var e = document.getElementById('err');
+  e.textContent = 'Invalid credentials. Access denied.';
+  e.style.display = 'block';
+}
+
+function validateAccess() {
+  var u = document.getElementById('user').value;
+  var p = document.getElementById('pass').value;
+  // VULNERABLE: validasi hanya di sisi klien
+  if (u.toLowerCase() === CREDS.user && p === CREDS.pass) {
+    grantAccess();
+  } else {
+    showError();
+  }
+}
+</script>
+</body>
+</html>
