@@ -18,7 +18,16 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_DIR="$HOME/.cyber-ctf"
 PID_DIR="$STATE_DIR/pids"
-PORTS=(8001 8011 8002 8003 8013)
+PORTS=(8001 8011 8002 8003 8013 8004 8014 8023 8024)
+
+# Lab 04 menyiapkan watcher root & user Linux; perlu sudo untuk membersihkan.
+if [ "${EUID:-$(id -u)}" -eq 0 ]; then
+    SUDO=""
+elif command -v sudo >/dev/null 2>&1; then
+    SUDO="sudo"
+else
+    SUDO=""
+fi
 
 show_help() {
     cat <<EOF
@@ -93,8 +102,8 @@ for pid in $PHP_PIDS; do
     SWEPT=$((SWEPT + 1))
 done
 
-# app.py / server.py milik repo ini saja (cek cwd, jangan sentuh proses lain)
-for pid in $(pgrep -f "python3 (app|server)\.py" 2>/dev/null || true); do
+# app.py / server.py / telnet_server.py milik repo ini saja (cek cwd, jangan sentuh proses lain)
+for pid in $(pgrep -f "python3 (app|server|telnet_server)\.py" 2>/dev/null || true); do
     cwd="$(readlink -f "/proc/$pid/cwd" 2>/dev/null || true)"
     case "$cwd" in
         "$SCRIPT_DIR"/*)
@@ -120,8 +129,9 @@ for p in "${PORTS[@]}"; do
     fi
 done
 if [ ${#STILL[@]} -gt 0 ]; then
+    PORT_RE="$(IFS='|'; echo "${PORTS[*]}")"
     echo -e "    [${RED}MASIH DIPAKAI${NC}] ${STILL[*]}"
-    echo -e "    ${YELLOW}Cek manual:${NC} ${CYAN}ss -tlnp | grep -E '${PORTS[0]}|${PORTS[1]}|${PORTS[2]}|${PORTS[3]}|${PORTS[4]}'${NC}"
+    echo -e "    ${YELLOW}Cek manual:${NC} ${CYAN}ss -tlnp | grep -E '${PORT_RE}'${NC}"
 else
     echo -e "    [${GREEN}OK${NC}] Semua port bebas (${PORTS[*]})."
 fi
@@ -141,7 +151,7 @@ done
 find "$SCRIPT_DIR" -name '__pycache__' -type d -prune -exec rm -rf {} + 2>/dev/null || true
 
 # berkas sementara peserta di root repo (hasil curl, cookie jar, dsb)
-for f in "$SCRIPT_DIR"/cj.txt "$SCRIPT_DIR"/ca.txt "$SCRIPT_DIR"/sess.txt; do
+for f in "$SCRIPT_DIR"/cj.txt "$SCRIPT_DIR"/ca.txt "$SCRIPT_DIR"/sess.txt "$SCRIPT_DIR"/token.txt; do
     [ -e "$f" ] && rm -f "$f" && echo -e "    [${GREEN}RM${NC}]   $(basename "$f")"
 done
 
@@ -155,6 +165,49 @@ fi
 if [ "$PURGE" = "yes" ]; then
     rm -rf "$STATE_DIR"
     echo -e "    [${GREEN}RM${NC}]   seluruh direktori state ($STATE_DIR)"
+fi
+echo ""
+
+# ---------- 5. Bersihkan target privesc Lab 04 ----------
+echo -e "${YELLOW}[5] Membersihkan target privesc Lab 04...${NC}"
+LAB04_WATCHER="/usr/local/bin/cyber-ctf-log-watcher.sh"
+LAB04_LOG="/var/log/cyber-ctf-04.log"
+LAB04_PIDFILE="$PID_DIR/lab04-watcher.pid"
+
+if [ -n "$SUDO" ] || [ "${EUID:-$(id -u)}" -eq 0 ]; then
+    # Hentikan watcher root (PID file atau sapuan pgrep)
+    if [ -f "$LAB04_PIDFILE" ]; then
+        wpid="$(cat "$LAB04_PIDFILE" 2>/dev/null || true)"
+        if [ -n "$wpid" ] && kill -0 "$wpid" 2>/dev/null; then
+            $SUDO kill "$wpid" 2>/dev/null || true
+            sleep 0.3
+            $SUDO kill -9 "$wpid" 2>/dev/null || true
+            echo -e "    [${GREEN}STOP${NC}] watcher Lab 04 (pid $wpid)"
+        fi
+        rm -f "$LAB04_PIDFILE"
+    fi
+    for wpid in $($SUDO pgrep -f "[c]yber-ctf-log-watcher.sh" 2>/dev/null || true); do
+        $SUDO kill -9 "$wpid" 2>/dev/null || true
+        echo -e "    [${GREEN}STOP${NC}] watcher Lab 04 (pid $wpid)"
+    done
+
+    # Kembalikan bit SUID bila peserta memakai payload chmod +s /bin/bash
+    $SUDO chmod u-s /bin/bash 2>/dev/null || true
+    $SUDO rm -f /tmp/rootbash /tmp/rootbash-* 2>/dev/null || true
+
+    # Hapus watcher, log, dan flag milik lab
+    $SUDO rm -f "$LAB04_WATCHER" "$LAB04_LOG" /root/flag-root.txt 2>/dev/null || true
+    echo -e "    [${GREEN}RM${NC}]   watcher, log & flag root Lab 04"
+
+    # Hapus akun Linux ctf beserta home-nya
+    if id ctf >/dev/null 2>&1; then
+        $SUDO pkill -u ctf 2>/dev/null || true
+        sleep 0.3
+        $SUDO userdel -r ctf 2>/dev/null || true
+        echo -e "    [${GREEN}RM${NC}]   akun Linux ctf"
+    fi
+else
+    echo -e "    [${YELLOW}SKIP${NC}] sudo tidak tersedia; watcher/akun Lab 04 tidak dibersihkan."
 fi
 echo ""
 

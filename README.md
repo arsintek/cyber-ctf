@@ -1,6 +1,6 @@
 # Lab CTF — Belajar Keamanan Siber dari Nol
 
-Repositori ini berisi **3 latihan hacking** untuk pemula. Kamu tidak perlu
+Repositori ini berisi **5 latihan hacking** untuk pemula. Kamu tidak perlu
 tahu apa itu cyber security sebelumnya. Kalau bisa pakai terminal dan browser,
 kamu bisa mengerjakan semuanya.
 
@@ -36,6 +36,7 @@ Flag selalu diawali `FLAG{` dan diakhiri `}`.
 | **Komputer** | Linux (Kali/Ubuntu) — disarankan pakai Virtual Machine |
 | **Terminal** | Aplikasi untuk mengetik perintah |
 | **Browser** | Chrome atau Firefox |
+| **nmap & telnet** | Untuk Lab 05 — dipasang otomatis oleh `./setup.sh` bila belum ada |
 
 Windows dan Mac juga bisa, tapi latihan ini paling mudah di Linux.
 
@@ -92,9 +93,9 @@ Buka browser, kunjungi `http://127.0.0.1:8001`. Selamat berburu flag!
 
 ---
 
-## Tiga latihan, dari mudah ke sulit
+## Lima latihan, dari mudah ke sulit
 
-Kerjakan **berurutan**. Lab 1 paling mudah, Lab 3 paling menantang.
+Kerjakan **berurutan**. Lab 1–2 pemanasan; Lab 3–5 makin menantang.
 
 ### Lab 01 — Command Injection (Mudah)
 
@@ -147,6 +148,63 @@ serangan besar, tapi beberapa celah kecil yang dirangkai menjadi satu.
 
 ---
 
+### Lab 04 — Infiltrator: JWT → Admin → SSH → Root (Sedang)
+
+**Alamat:** http://127.0.0.1:8004 · **Login web:** `user` / `password123`
+**Versi patched:** http://127.0.0.1:8014
+**Wordlist:** `labs/04-infiltrator/wordlist.txt` (atau `rockyou.txt`)
+
+Lab **rantai empat tahap** dengan **dua flag** (user & root), tiruan lab
+HackerDNA *Infiltrator*:
+
+1. Login biasa → server memberi cookie **JWT HS256**. Decode payload-nya:
+   ada `role=user`.
+2. **Crack secret JWT** dari wordlist (secret-nya lemah), lalu buat token
+   palsu dengan `role=admin`.
+3. Buka panel admin → di situ **bocor kredensial akun Linux `ctf`**.
+4. Masuk sebagai `ctf` (`ssh ctf@127.0.0.1` atau `su - ctf`), ambil **flag
+   user**, lalu naik ke root lewat watcher yang mengeksekusi file log
+   world-writable → ambil **flag root**.
+
+**Catatan:** `setup.sh` (dengan sudo) otomatis membuat akun Linux `ctf`,
+flag user/root, dan watcher root untuk latihan privesc. Kalau tidak ingin
+bagian OS, jalankan `./setup.sh --no-privesc` — bagian web tetap jalan.
+`./cleanup.sh` menghapus akun, watcher, dan flag tersebut.
+
+**Yang kamu pelajari:** kelemahan JWT, broken access control, kebocoran
+kredensial, dan privilege escalation lewat cron/`eval`.
+
+---
+
+### Lab 05 — Nmap Commands: Telnet → Root (Mudah–Sedang)
+
+**Alamat:** `telnet 127.0.0.1 8023` (atau `nc 127.0.0.1 8023`)
+**Versi patched:** `telnet 127.0.0.1 8024`
+**Login default:** `user` / `user`
+
+Lab **recon + privesc** dengan **dua flag** (user & root), tiruan lab
+HackerDNA *Nmap Commands Lab: Port Scanning to Privilege Escalation*:
+
+1. **Scan** dengan `nmap -sV -p 8023 127.0.0.1` (di target HackerDNA asli:
+   port **23**). Yang terbuka adalah layanan **Telnet** — protokol lama yang
+   mengirim data tanpa enkripsi.
+2. **Masuk** dengan kredensial default `user` / `user`, lalu baca **flag
+   user** di `/home/user/flag-user.txt`.
+3. Coba `su root`. Password root masih default (`root`) → dapat **root
+   shell**.
+4. Cari semua file flag: `find / -type f -name "flag*" 2>/dev/null` → ambil
+   **flag root** di `/root/`.
+
+> **Catatan:** di lab lokal semuanya **disimulasikan di Python** — tidak
+> perlu sudo, tidak membuat akun Linux, dan **tidak mengubah password root
+> komputermu**. `./cleanup.sh` mematikan kedua server Telnet. Di target
+> HackerDNA asli, Telnet benar-benar ada di port 23 dan flag berformat UUID.
+
+**Yang kamu pelajari:** enumerasi layanan dengan Nmap, bahaya Telnet dan
+kredensial default, `su root`, serta berburu file flag dengan `find`.
+
+---
+
 ## Bingung? Baca writeup
 
 Kalau benar-benar macet, jawabannya ada di folder `writeups/`. Tapi
@@ -158,6 +216,8 @@ belajar; mencontek sebelum berusaha itu tidak.
 | `writeups/01-command-injection.md` | Langkah Lab 01 |
 | `writeups/02-client-auth-bypass.md` | Langkah Lab 02 |
 | `writeups/03-idor-traversal.md` | Langkah Lab 03 |
+| `writeups/04-infiltrator-jwt-to-root.md` | Langkah Lab 04 (analisis lengkap) |
+| `writeups/05-nmap-telnet-to-root.md` | Langkah Lab 05 (Nmap → Telnet → root) |
 
 Setiap writeup menjelaskan **kenapa** celah itu ada, bukan hanya langkahnya.
 
@@ -174,6 +234,8 @@ Setelah menemukan flag, buka versi **patched** (sudah diperbaiki):
 | 01 | http://127.0.0.1:8001 | http://127.0.0.1:8011 |
 | 02 | file `vulnerable/index.html` | http://127.0.0.1:8002 |
 | 03 | http://127.0.0.1:8003 | http://127.0.0.1:8013 |
+| 04 | http://127.0.0.1:8004 | http://127.0.0.1:8014 |
+| 05 | `telnet 127.0.0.1 8023` | `telnet 127.0.0.1 8024` |
 
 Coba serang dengan cara yang sama. **Serangannya akan gagal.** Lalu buka
 file kodenya dan bandingkan: apa yang diubah?
@@ -186,7 +248,8 @@ kenapa perbaikannya bekerja itu yang membuatmu jadi ahli.
 ## Perintah yang sering dipakai
 
 ```bash
-./setup.sh              # nyalakan semua lab
+./setup.sh              # nyalakan semua lab (01–05)
+./setup.sh --no-privesc # nyalakan lab tanpa target privesc OS Lab 04
 ./cleanup.sh            # matikan semua lab, bersihkan sisa
 ./cleanup.sh --keep-logs    # matikan, tapi simpan log untuk diperiksa
 ./cleanup.sh --purge        # matikan dan hapus semua jejak
@@ -199,7 +262,8 @@ Untuk memastikan semua lab berjalan benar:
 python3 solution/solve_all.py
 ```
 
-Kalau hasilnya `21/21 cek lolos`, berarti semuanya sehat.
+Kalau hasilnya `44/44 cek lolos`, berarti semuanya sehat. Untuk menguji Lab 05
+saja: `python3 solution/solve_all.py 5`.
 
 ---
 
@@ -217,6 +281,13 @@ Itu memang tujuannya, supaya kamu bisa belajar membobolnya.
    tindak pidana — diatur dalam UU ITE. Bisa dipenjara.
 4. **Kalau mau latihan di target nyata**, pastikan ada izin tertulis dari
    pemiliknya. Tanpa izin = kejahatan, bukan latihan.
+5. **Lab 04 menyiapkan akun Linux `ctf` dan watcher root yang sengaja rentan.**
+   Hanya jalankan di VM praktik pribadi, dan jalankan `./cleanup.sh` setelah
+   selesai agar akun, watcher, dan flag lab dihapus kembali.
+6. **Lab 05 tidak mengubah akun atau password root sistem** — semua bagian
+   Telnet/`su` disimulasikan di Python. Meski begitu, teknik di sini (scan
+   layanan, kredensial default, `su root`) hanya boleh dipakai pada lab/target
+   yang punya izin.
 
 Hacker sejati melindungi, bukan merusak. Kemampuan yang kamu pelajari di sini
 adalah pisau — bisa dipakai memasak atau melukai. Pilihan ada di kamu.
@@ -232,7 +303,9 @@ cyber-ctf/
 ├── labs/                 ← kode latihan
 │   ├── 01-command-injection/
 │   ├── 02-client-auth-bypass/
-│   └── 03-idor-traversal/
+│   ├── 03-idor-traversal/
+│   ├── 04-infiltrator/   ← JWT → admin → SSH → root (+ wordlist.txt)
+│   └── 05-nmap-telnet/   ← Nmap → Telnet default creds → su root → flag root
 ├── writeups/             ← jawaban + penjelasan
 ├── docs/                 ← panduan untuk fasilitator
 └── solution/             ← skrip pemeriksa otomatis
