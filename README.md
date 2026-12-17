@@ -218,6 +218,10 @@ belajar; mencontek sebelum berusaha itu tidak.
 | `writeups/03-idor-traversal.md` | Langkah Lab 03 |
 | `writeups/04-infiltrator-jwt-to-root.md` | Langkah Lab 04 (analisis lengkap) |
 | `writeups/05-nmap-telnet-to-root.md` | Langkah Lab 05 (Nmap → Telnet → root) |
+| `writeups/alpwned-hackerdna.md` | Writeup target eksternal HackerDNA *Alpwned* (SQLi → SSH → root) |
+
+> `writeups/alpwned-hackerdna.md` bukan lab lokal di repo ini; itu panduan
+> untuk challenge HackerDNA. Flag dan password target sengaja tidak ditampilkan.
 
 Setiap writeup menjelaskan **kenapa** celah itu ada, bukan hanya langkahnya.
 
