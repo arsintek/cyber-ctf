@@ -8,8 +8,10 @@
 | 11 | Web & API Security — JWT, broken access control, credential leak | Lab 04 tahap 1–4 (web) |
 | 12 | Linux Privilege Escalation — enumerasi, cron/log injection, SUID | Lab 04 tahap 5 (user `ctf` → root) |
 | 13 | Layanan lama & kredensial default — Nmap, Telnet, privesc | Lab 05 (recon → telnet → `su root` → flag root) |
-| 14 | Mock exam terpadu | Kelima lab, versi vulnerable, berbatas waktu |
-| 15 | Evaluasi akhir | Bandingkan vulnerable vs patched, diskusi fix |
+| 14 | Web injection, kebocoran kredensial & file permission/TOCTOU | Lab 06 (SQLi → dashboard leak → SSH → race `/etc/passwd` → root) |
+| 15 | CI/CD & IaC security — Terraform state, secret management | Lab 07 (state lokal → password DB → bandingkan patched) |
+| 16 | Mock exam terpadu | Ketujuh lab, versi vulnerable, berbatas waktu |
+| 17 | Evaluasi akhir | Bandingkan vulnerable vs patched, diskusi fix |
 
 Lab 03 sengaja dipakai di dua sesi (8 dan 10) karena merupakan rantai —
 tahap 1 diajarkan bersama broken access control, tahap 3 bersama traversal.
@@ -25,6 +27,26 @@ root lewat `find / -type f -name "flag*" 2>/dev/null`. Di lab lokal semuanya
 disimulasikan di Python (port 8023/8024, tanpa sudo); di HackerDNA asli
 Telnet ada di port 23.
 
+Lab 06 adalah lanjutan alami setelah Lab 04 dan Lab 05: peserta memakai **SQL
+Injection** untuk melewati login, membaca **kredensial SSH yang bocor** di
+dashboard admin, masuk sebagai `ctf`, lalu memanfaatkan `/etc/passwd` yang
+world-writable dan **race condition** dengan script reset root untuk menambah
+akun UID 0. Di lab lokal, web vulnerable/patched ada di port **8006/8016**,
+sedangkan SSH dan `/etc/passwd` disimulasikan di Python + Paramiko pada port
+**8022/8026** — tidak butuh sudo dan tidak menyentuh `/etc/passwd` host.
+
+Lab 07 mengangkat tema **CI/CD dan Infrastructure as Code**: CI menyamarkan
+password database di console (`(sensitive value)`), tetapi state Terraform
+lokal di agent Jenkins `build02` menyimpannya dalam plaintext. Peserta login
+SSH sebagai `kofi` (port **8027**), membaca
+`/srv/jenkins/workspace/infra/terraform.tfstate.d/prod/terraform.tfstate`,
+membedakan state aktif (serial 42) dari backup (serial 41), lalu mengambil
+password DB master produksi. Versi patched (port **8028**) memindahkan state ke
+backend S3+KMS dan memakai `manage_master_user_password = true` (Secrets
+Manager) sehingga agent tidak menyimpan plaintext. Seluruh host dan state
+disimulasikan di Python + Paramiko — tanpa sudo dan tanpa menyentuh Terraform
+atau cloud sungguhan.
+
 ---
 
 ## Prasyarat
@@ -36,6 +58,10 @@ Telnet ada di port 23.
 | 03 | Python 3.8+ (stdlib saja, tanpa dependensi) |
 | 04 | Python 3.8+ (stdlib) · sudo untuk setup akun `ctf` + watcher root (opsional, lewati dengan `--no-privesc`) |
 | 05 | Python 3.8+ (stdlib) · `nmap` + `telnet` untuk pengerjaan manual (dipasang `setup.sh`; `nc` bisa jadi alternatif) |
+| 06 | Python 3.8+ (web stdlib) · `python3-paramiko` untuk SSH simulasi (dipasang `setup.sh` bila belum ada) · tanpa sudo |
+| 07 | Python 3.8+ (stdlib) · `python3-paramiko` untuk SSH simulasi (dipasang `setup.sh` bila belum ada) · tanpa sudo |
 
-Tidak ada `pip install`, tidak ada Docker. Semua jalan dengan yang sudah ada
-di VM Kali peserta.
+Tidak ada Docker. Semua kebutuhan dipasang lewat apt oleh `setup.sh`; tidak
+ada langkah `pip install` manual. Lab 01–05 cukup memakai yang sudah ada di VM
+Kali peserta, sedangkan Lab 06–07 memakai `python3-paramiko` bila belum
+terpasang.

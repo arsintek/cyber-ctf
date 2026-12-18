@@ -1,6 +1,6 @@
 # Lab CTF — Belajar Keamanan Siber dari Nol
 
-Repositori ini berisi **5 latihan hacking** untuk pemula. Kamu tidak perlu
+Repositori ini berisi **7 latihan hacking** untuk pemula. Kamu tidak perlu
 tahu apa itu cyber security sebelumnya. Kalau bisa pakai terminal dan browser,
 kamu bisa mengerjakan semuanya.
 
@@ -37,6 +37,7 @@ Flag selalu diawali `FLAG{` dan diakhiri `}`.
 | **Terminal** | Aplikasi untuk mengetik perintah |
 | **Browser** | Chrome atau Firefox |
 | **nmap & telnet** | Untuk Lab 05 — dipasang otomatis oleh `./setup.sh` bila belum ada |
+| **paramiko** | Untuk SSH simulasi Lab 06 & 07 — paket `python3-paramiko` dipasang otomatis oleh `./setup.sh` bila belum ada |
 
 Windows dan Mac juga bisa, tapi latihan ini paling mudah di Linux.
 
@@ -93,9 +94,9 @@ Buka browser, kunjungi `http://127.0.0.1:8001`. Selamat berburu flag!
 
 ---
 
-## Lima latihan, dari mudah ke sulit
+## Tujuh latihan, dari mudah ke sulit
 
-Kerjakan **berurutan**. Lab 1–2 pemanasan; Lab 3–5 makin menantang.
+Kerjakan **berurutan**. Lab 1–2 pemanasan; Lab 3–7 makin menantang.
 
 ### Lab 01 — Command Injection (Mudah)
 
@@ -205,6 +206,75 @@ kredensial default, `su root`, serta berburu file flag dengan `find`.
 
 ---
 
+### Lab 06 — Alpwned: SQLi → SSH → `/etc/passwd` Race → Root (Sedang)
+
+**Alamat:** http://127.0.0.1:8006 · **Login web:** `guest` / `guest`
+**Versi patched:** http://127.0.0.1:8016 · SSH patched: `127.0.0.1:8026`
+**SSH vulnerable:** `ssh ctf@127.0.0.1 -p 8022`
+
+Lab **rantai lima tahap** dengan **dua flag** (user & root), tiruan lab
+HackerDNA *Alpwned*:
+
+1. Di form login, coba **SQL Injection** dengan username
+   `admin' OR '1'='1` dan password sembarang. Query yang dirakit dengan
+   f-string menjadi tautologi `OR` → login sebagai admin.
+2. **Admin Dashboard** ternyata menampilkan **kredensial SSH** akun `ctf`.
+3. Login SSH di port **8022** dengan kredensial itu → baca **flag user** di
+   `/home/flag-user.txt`.
+4. Enumerasi sistem: `ls -l /etc/passwd` menunjukkan mode **666**
+   (world-writable), dan `ps aux` menunjukkan proses root
+   `passwd-reset.sh` yang menimpa file setiap 7 detik.
+5. Tambahkan akun **UID 0** (mis. `pwnroot`) dengan hash password sendiri ke
+   `/etc/passwd`, lalu **balapan** `su pwnroot` sebelum reset menghapus
+   entri → root shell → baca **flag root** di `/root/flag-root.txt`.
+
+> **Catatan:** di lab lokal, bagian web memakai Python stdlib, sedangkan
+> **SSH, filesystem, akun, dan `/etc/passwd` seluruhnya disimulasikan** di
+> Python + Paramiko. Tidak perlu sudo, **tidak membuat akun Linux**, dan
+> **tidak menyentuh `/etc/passwd` atau password root komputermu**.
+> `./setup.sh` menyalakan web 8006/8016 dan SSH simulasi 8022/8026.
+
+**Yang kamu pelajari:** SQL Injection dan kenapa prepared statement penting,
+kebocoran kredensial di UI admin, enumerasi permission file, format
+`/etc/passwd`, `su`, serta race condition (TOCTOU) pada script reset root.
+
+---
+
+### Lab 07 — The value the plan would not print: Terraform State → DB Password (Mudah–Sedang)
+
+**Alamat:** `ssh kofi@127.0.0.1 -p 8027` · **Login:** `kofi` / `K0fi-Ag3nt-2026!`
+**Versi patched:** `ssh kofi@127.0.0.1 -p 8028`
+**Host simulasi:** `build02` — Jenkins agent Dunmere · **Workspace job:** `/srv/jenkins/workspace/infra`
+
+Skenario: CI Dunmere menyamarkan password database di layar (`terraform plan`
+menampilkan `(sensitive value)`), tetapi **state file Terraform** yang
+tertinggal di agent Jenkins menyimpannya dalam **plaintext**.
+
+1. Login SSH ke agent `build02` sebagai `kofi` (akses awal memang sudah
+   diberikan di lab ini).
+2. Cari workspace job `infra` di `/srv/jenkins/workspace/infra`.
+3. Perhatikan `terraform.tfstate.d/prod/` berisi `terraform.tfstate` (state
+   aktif) dan `terraform.tfstate.backup` (state lama).
+4. Baca `terraform.tfstate` (JSON), lalu ekstrak field `"password"` pada
+   resource `aws_db_instance` atau output `db_master_password`.
+   Ingat: **jalankan `cat` dengan path lengkap atau `cd` dulu** — kalau dari
+   `~`, `cat terraform.tfstate.backup` akan gagal `No such file or directory`.
+5. Jawaban lab ini **berupa password DB master produksi**, bukan format
+   `FLAG{...}`. Pastikan mengambil dari `terraform.tfstate` (serial aktif),
+   bukan password lama dari `.backup`.
+
+> **Catatan:** seluruh SSH, filesystem, dan state Terraform disimulasikan di
+> Python + Paramiko pada port **8027/8028**. Tidak butuh sudo, tidak membuat
+> akun OS, dan tidak menyentuh Terraform/cloud/rahasia sungguhan.
+
+**Yang kamu pelajari:** kenapa `terraform plan` yang menyamarkan nilai
+`(sensitive value)` **bukan** berarti nilainya aman; state Terraform bisa
+menyimpan secret dalam plaintext; cara membedakan state aktif vs backup; serta
+perbaikan dengan remote backend terenkripsi (S3 + KMS), `manage_master_user_password`
+(RDS/Secrets Manager), dan pembersihan workspace agent.
+
+---
+
 ## Bingung? Baca writeup
 
 Kalau benar-benar macet, jawabannya ada di folder `writeups/`. Tapi
@@ -218,10 +288,13 @@ belajar; mencontek sebelum berusaha itu tidak.
 | `writeups/03-idor-traversal.md` | Langkah Lab 03 |
 | `writeups/04-infiltrator-jwt-to-root.md` | Langkah Lab 04 (analisis lengkap) |
 | `writeups/05-nmap-telnet-to-root.md` | Langkah Lab 05 (Nmap → Telnet → root) |
+| `writeups/06-alpwned-sqli-ssh-passwd-race-root.md` | Langkah Lab 06 lokal (SQLi → SSH → `/etc/passwd` race → root) |
+| `writeups/07-terraform-state.md` | Langkah Lab 07 (Terraform state → password DB produksi) |
 | `writeups/alpwned-hackerdna.md` | Writeup target eksternal HackerDNA *Alpwned* (SQLi → SSH → root) |
 
-> `writeups/alpwned-hackerdna.md` bukan lab lokal di repo ini; itu panduan
-> untuk challenge HackerDNA. Flag dan password target sengaja tidak ditampilkan.
+> `writeups/alpwned-hackerdna.md` adalah panduan untuk challenge HackerDNA
+> asli; flag dan password target sengaja tidak ditampilkan. Untuk lab lokal
+> yang aman dijalankan tanpa sudo, pakai `writeups/06-alpwned-sqli-ssh-passwd-race-root.md`.
 
 Setiap writeup menjelaskan **kenapa** celah itu ada, bukan hanya langkahnya.
 
@@ -240,6 +313,8 @@ Setelah menemukan flag, buka versi **patched** (sudah diperbaiki):
 | 03 | http://127.0.0.1:8003 | http://127.0.0.1:8013 |
 | 04 | http://127.0.0.1:8004 | http://127.0.0.1:8014 |
 | 05 | `telnet 127.0.0.1 8023` | `telnet 127.0.0.1 8024` |
+| 06 | http://127.0.0.1:8006 + `ssh ctf@127.0.0.1 -p 8022` | http://127.0.0.1:8016 + SSH `127.0.0.1:8026` |
+| 07 | `ssh kofi@127.0.0.1 -p 8027` | `ssh kofi@127.0.0.1 -p 8028` |
 
 Coba serang dengan cara yang sama. **Serangannya akan gagal.** Lalu buka
 file kodenya dan bandingkan: apa yang diubah?
@@ -252,7 +327,7 @@ kenapa perbaikannya bekerja itu yang membuatmu jadi ahli.
 ## Perintah yang sering dipakai
 
 ```bash
-./setup.sh              # nyalakan semua lab (01–05)
+./setup.sh              # nyalakan semua lab (01–07)
 ./setup.sh --no-privesc # nyalakan lab tanpa target privesc OS Lab 04
 ./cleanup.sh            # matikan semua lab, bersihkan sisa
 ./cleanup.sh --keep-logs    # matikan, tapi simpan log untuk diperiksa
@@ -266,8 +341,9 @@ Untuk memastikan semua lab berjalan benar:
 python3 solution/solve_all.py
 ```
 
-Kalau hasilnya `44/44 cek lolos`, berarti semuanya sehat. Untuk menguji Lab 05
-saja: `python3 solution/solve_all.py 5`.
+Kalau hasilnya `81/81 cek lolos`, berarti semuanya sehat. Untuk menguji Lab
+tertentu saja, misalnya: `python3 solution/solve_all.py 6` atau
+`python3 solution/solve_all.py 7`.
 
 ---
 
@@ -292,6 +368,15 @@ Itu memang tujuannya, supaya kamu bisa belajar membobolnya.
    Telnet/`su` disimulasikan di Python. Meski begitu, teknik di sini (scan
    layanan, kredensial default, `su root`) hanya boleh dipakai pada lab/target
    yang punya izin.
+7. **Lab 06 juga sepenuhnya simulasi untuk bagian OS** — SSH (port 8022/8026)
+   memakai Paramiko dengan filesystem dan `/etc/passwd` virtual. Lab ini tidak
+   membuat akun Linux dan tidak menulis ke `/etc/passwd` host. Jangan
+   menyalin konsep race `/etc/passwd` ke mesin mana pun tanpa izin.
+8. **Lab 07 sepenuhnya simulasi** — SSH `build02` (port 8027/8028), filesystem,
+   dan state Terraform disimulasikan di Python + Paramiko. Lab ini
+   tidak menyentuh Terraform, cloud, atau kredensial produksi sungguhan.
+   Membaca state Terraform tanpa izin pada sistem orang lain tetap merupakan
+   tindakan ilegal.
 
 Hacker sejati melindungi, bukan merusak. Kemampuan yang kamu pelajari di sini
 adalah pisau — bisa dipakai memasak atau melukai. Pilihan ada di kamu.
@@ -309,7 +394,9 @@ cyber-ctf/
 │   ├── 02-client-auth-bypass/
 │   ├── 03-idor-traversal/
 │   ├── 04-infiltrator/   ← JWT → admin → SSH → root (+ wordlist.txt)
-│   └── 05-nmap-telnet/   ← Nmap → Telnet default creds → su root → flag root
+│   ├── 05-nmap-telnet/   ← Nmap → Telnet default creds → su root → flag root
+│   ├── 06-alpwned/       ← SQLi → dashboard leak → SSH → /etc/passwd race → root
+│   └── 07-terraform-state/ ← Jenkins agent build02 → baca state → password DB
 ├── writeups/             ← jawaban + penjelasan
 ├── docs/                 ← panduan untuk fasilitator
 └── solution/             ← skrip pemeriksa otomatis
@@ -325,7 +412,7 @@ Folder `labs/` punya dua sub-folder di setiap latihan:
 ## Untuk fasilitator
 
 Panduan mengajar ada di [`docs/panduan_fasilitator_ctf.md`](docs/panduan_fasilitator_ctf.md):
-alur sesi 180 menit, hint bertahap (6 level per lab), rubrik penilaian, dan
+alur sesi 180 menit, hint bertahap per lab, rubrik penilaian, dan
 daftar kesalahan yang sering dilakukan peserta.
 
 Pemetaan lab ke sesi pelatihan: [`docs/rencana-sesi.md`](docs/rencana-sesi.md).

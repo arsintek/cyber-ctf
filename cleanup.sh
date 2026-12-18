@@ -18,9 +18,11 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_DIR="$HOME/.cyber-ctf"
 PID_DIR="$STATE_DIR/pids"
-PORTS=(8001 8011 8002 8003 8013 8004 8014 8023 8024)
+PORTS=(8001 8011 8002 8003 8013 8004 8014 8023 8024 8006 8016 8022 8026 8027 8028)
 
 # Lab 04 menyiapkan watcher root & user Linux; perlu sudo untuk membersihkan.
+# Lab 05, 06 & 07 sepenuhnya simulasi Python — tidak ada akun OS / /etc/passwd
+# asli yang perlu dibersihkan (host key SSH disimpan di direktori state).
 if [ "${EUID:-$(id -u)}" -eq 0 ]; then
     SUDO=""
 elif command -v sudo >/dev/null 2>&1; then
@@ -102,8 +104,9 @@ for pid in $PHP_PIDS; do
     SWEPT=$((SWEPT + 1))
 done
 
-# app.py / server.py / telnet_server.py milik repo ini saja (cek cwd, jangan sentuh proses lain)
-for pid in $(pgrep -f "python3 (app|server|telnet_server)\.py" 2>/dev/null || true); do
+# app.py / server.py / telnet_server.py / ssh_server.py milik repo ini saja
+# (cek cwd, jangan sentuh proses lain)
+for pid in $(pgrep -f "python3 (app|server|telnet_server|ssh_server)\.py" 2>/dev/null || true); do
     cwd="$(readlink -f "/proc/$pid/cwd" 2>/dev/null || true)"
     case "$cwd" in
         "$SCRIPT_DIR"/*)

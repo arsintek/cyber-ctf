@@ -24,6 +24,26 @@ mandiri. Cocok dipakai sebagai pemanasan 20–30 menit sebelum Lab 04, sesi
 tambahan, atau latihan enumerasi layanan. Lab ini bisa dikerjakan berdampingan
 dengan lab lain (`./setup.sh` menyalakan port 8023/8024) dan tidak butuh sudo.
 
+**Lab 06 (Alpwned: SQLi → SSH → `/etc/passwd` race → root)** adalah modul
+lanjutan yang menggabungkan SQL Injection, kebocoran kredensial SSH, dan
+miskonfigurasi permission file/TOCTOU. Cocok untuk sesi 14 atau pengayaan
+setelah Lab 04–05. Web vulnerable/patched ada di port 8006/8016; SSH simulasi
+(Paramiko) di port 8022/8026. Seluruh filesystem, akun, dan `/etc/passwd`
+disimulasikan — **tidak butuh sudo** dan tidak menyentuh sistem host. Peserta
+perlu diingatkan bahwa latihan ini tidak menjalankan loop shell latar belakang
+di dalam simulator; untuk memenangkan race, ulangi append + `su` dengan cepat.
+
+**Lab 07 (The value the plan would not print: Terraform state → password DB)**
+adalah modul CI/CD & cloud/IaC security. Peserta login SSH ke agent Jenkins
+simulasi `build02` (port 8027/8028), menemukan workspace
+`/srv/jenkins/workspace/infra`, lalu membaca `terraform.tfstate` milik
+workspace `prod`. Nilai `(sensitive value)` di console `terraform plan`
+hanya masking tampilan; state file menyimpan password DB dalam plaintext.
+Jawaban lab ini berupa **password DB master produksi** (bukan `FLAG{...}`).
+Versi patched memindahkan state ke backend S3+KMS dan memakai
+`manage_master_user_password = true`. Seluruh filesystem/SSH disimulasikan —
+tidak butuh sudo dan tidak menyentuh Terraform/cloud sungguhan.
+
 ---
 
 ## Hint bertahap (berikan satu per satu, jangan sekaligus)
@@ -79,16 +99,38 @@ dengan lab lain (`./setup.sh` menyalakan port 8023/8024) dan tidak butuh sudo.
 | 5 | "Jangan menebak lokasi flag kedua. Cari dengan `find / -type f -name \"flag*\" 2>/dev/null` — buang error permission-nya." |
 | 6 | "Baca flag root sebagai root, lalu bandingkan dengan port 8024 (patched): mengapa `user/user`, `root/root`, dan `su root` dengan password default gagal?" |
 
+### Lab 06
+
+| Level | Hint |
+| :---: | :--- |
+| 1 | "Form login memakai database. Coba masukkan `'` di username — apakah ada error atau perilaku aneh?" |
+| 2 | "Kalau query-nya kira-kira `WHERE username = '<input>' AND password = '<input>'`, bagaimana membuat kondisi username selalu benar tanpa memakai komentar?" |
+| 3 | "Login admin berhasil? Buka `/dashboard` dan lihat HTML mentahnya — kredensial apa yang tampil di tabel?" |
+| 4 | "Kredensial itu untuk SSH di port 8022. Setelah masuk sebagai `ctf`, cari flag user di `/home`." |
+| 5 | "Jalankan `ls -l /etc/passwd` dan `ps aux`. File apa yang world-writable, dan proses root apa yang berulang?" |
+| 6 | "Kalau `/etc/passwd` bisa ditulis, buat akun UID 0 dengan hash password sendiri. Lalu `su` ke akun itu sebelum script reset menghapus entrinya." |
+
+### Lab 07
+
+| Level | Hint |
+| :---: | :--- |
+| 1 | "Login SSH ke `kofi@127.0.0.1 -p 8027` dengan password lab, lalu cek `hostname` dan isi home." |
+| 2 | "Job `infra` jalan di `/srv/jenkins/workspace/infra`. Cari file yang namanya mengandung `tfstate`." |
+| 3 | "`terraform plan` hanya menampilkan `(sensitive value)`. File apa yang menyimpan nilai asli state Terraform?" |
+| 4 | "Ada dua file state: `terraform.tfstate` dan `.backup`. Lihat field `serial` — yang lebih besar adalah state aktif. Password lama di backup hanya pengalih perhatian." |
+| 5 | "Baca JSON-nya dengan path lengkap/`cd` dulu, lalu cari field `password` atau output `db_master_password`. Bisa pakai `grep -iE 'password|master|secret' terraform.tfstate`." |
+| 6 | "Bandingkan dengan port 8028 (patched): ke mana state pindah, bagaimana password DB dikelola, dan kenapa tidak ada lagi plaintext di agent?" |
+
 ---
 
 ## Rubrik penilaian
 
 | Komponen | Bobot | Indikator |
 | :--- | :---: | :--- |
-| Flag terkumpul | 40% | Lab 01: 1 flag · Lab 02: 1 flag · Lab 03: 2 flag · Lab 04: 2 flag (opsional) · Lab 05: 2 flag |
+| Flag terkumpul | 40% | Lab 01: 1 flag · Lab 02: 1 flag · Lab 03: 2 flag · Lab 04: 2 flag (opsional) · Lab 05: 2 flag · Lab 06: 2 flag · Lab 07: 1 password DB (bukan format `FLAG{}`) |
 | Writeup | 30% | Menjelaskan **akar masalah**, bukan hanya langkah |
 | Analisis perbaikan | 20% | Menyebut fix yang benar (bukan blocklist) |
-| Presentasi | 10% | Bisa menjelaskan rantai Lab 03 / Lab 04 / Lab 05 tanpa membaca catatan |
+| Presentasi | 10% | Bisa menjelaskan rantai Lab 03 / Lab 04 / Lab 05 / Lab 06 / Lab 07 tanpa membaca catatan |
 
 **Bukan penilaian:** kecepatan menemukan flag pertama. Yang dinilai adalah
 pemahaman setelah flag ketemu.
@@ -107,7 +149,16 @@ pemahaman setelah flag ketemu.
 | Berhenti di flag user (Lab 05) | Mengira hanya ada satu flag | Ingatkan petunjuk `notes.txt` → `su root` → `find / ...` |
 | `find /` penuh `Permission denied` | stderr tidak dibuang | Tambahkan `2>/dev/null` di akhir perintah |
 | Bingung `su root` minta password siapa | `su` meminta password akun tujuan (root), beda dengan `sudo` | Jelaskan beda `su` vs `sudo` |
-| Hanya ganti password di kode | Menganggap obfuscation = keamanan | Tunjukkan fix sebenarnya |
+| SQLi Lab 06 tidak jalan | Memakai payload yang mengandung `--` / `union` (diblokir) atau lupa `OR '1'='1` | Pakai username `admin' OR '1'='1`, password `x` (tautologi) |
+| `ssh: connect to port 22 refused` (Lab 06 lokal) | SSH simulasi sengaja di port 8022/8026, bukan 22 | Pakai `ssh ctf@127.0.0.1 -p 8022` |
+| `cat /home/ctf/flag-user.txt` tidak ketemu | Flag user Alpwned ada di `/home/flag-user.txt` | Arahkan ke `/home/flag-user.txt` |
+| `su pwnroot` gagal / `unknown user` | Entri terhapus script reset sebelum `su` selesai, atau password salah | Ulangi append UID 0 lalu langsung `su`; password akun baru `Pwn3d-Alpwned!`, bukan password SSH |
+| Loop `while true ... &` tidak jalan di SSH simulasi | Shell simulator tidak mengeksekusi loop/background job | Cukup ulangi `echo ... >> /etc/passwd` + `su pwnroot` dengan cepat dalam jendela 7 detik |
+| Hanya ganti password di kode | Menganggap obfuscation = keamanan | Tunjukkan fix sebenarnya (query berparameter, hash, key-based SSH, permission file) |
+| `cat: terraform.tfstate.backup: No such file or directory` (Lab 07) | `cat` dijalankan dari `~`, bukan dari folder state | `cd /srv/jenkins/workspace/infra/terraform.tfstate.d/prod` atau pakai path absolut |
+| Jawaban Lab 07 ditolak / salah | Mengambil password dari `terraform.tfstate.backup` (serial 41 = password lama) | Ambil dari `terraform.tfstate` (serial 42 = state aktif/live); cek field `serial` |
+| `jq` atau `grep ... \| head` gagal di Lab 07 | Simulator hanya mendukung sebagian perintah dan tidak mendukung pipe | Pakai `grep -iE 'password|master|secret' terraform.tfstate` tanpa pipe, atau `cat` lalu baca JSON-nya |
+| Mengira `(sensitive value)` membuat state aman | `sensitive` hanya masking tampilan `plan`/output | Jelaskan state Terraform tetap menyimpan nilai plaintext; perbaiki dengan remote backend terenkripsi + secret manager/RDS managed password |
 
 ---
 

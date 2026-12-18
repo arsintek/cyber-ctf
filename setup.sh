@@ -4,9 +4,10 @@
 # Author  : Agung Ribowo, S.Kom., M.Kom. (PT Arsindo Solusi Teknologi)
 # Repo    : https://github.com/arsintek/cyber-ctf
 # ==========================================================
-# Menyiapkan lingkungan untuk 5 lab: Command Injection, Client-side Auth
-# Bypass, IDOR + Path Traversal, Infiltrator (JWT -> Root), dan
-# Nmap Commands (Telnet -> Root).
+# Menyiapkan lingkungan untuk 7 lab: Command Injection, Client-side Auth
+# Bypass, IDOR + Path Traversal, Infiltrator (JWT -> Root), Nmap Commands
+# (Telnet -> Root), Alpwned (SQLi -> SSH -> Root), dan Terraform State
+# (rahasia DB bocor di state file).
 # Aman dijalankan berulang (idempoten).
 
 set -euo pipefail
@@ -37,13 +38,18 @@ Port yang dipakai:
   8003/8013  Lab 03 IDOR + Traversal    (python3)
   8004/8014  Lab 04 Infiltrator         (python3)
   8023/8024  Lab 05 Nmap Commands       (python3, simulasi Telnet)
+  8006/8016  Lab 06 Alpwned (web)       (python3)
+  8022/8026  Lab 06 Alpwned (SSH)       (python3 + paramiko, simulasi SSH)
+  8027/8028  Lab 07 Terraform State     (python3 + paramiko, simulasi SSH)
 
 Catatan Lab 04: setup juga membuat user Linux 'ctf', flag user/root, dan
 watcher root untuk latihan privilege escalation. Butuh sudo. Lewati dengan
 --no-privesc jika hanya ingin menjalankan bagian web.
 
-Catatan Lab 05: server Telnet adalah simulasi Python — tidak butuh sudo,
-tidak membuat akun OS, dan tidak mengubah password root sungguhan.
+Catatan Lab 05, 06 & 07: Layanan Telnet/SSH dan filesystem target
+disimulasikan di Python — tidak butuh sudo, tidak membuat akun OS, dan tidak
+mengubah /etc/passwd atau password root sungguhan. Lab 07 tidak menyentuh
+Terraform atau kredensial cloud sungguhan.
 EOF
 }
 
@@ -86,18 +92,24 @@ PHP_OK=no;  command -v php     >/dev/null 2>&1 && PHP_OK=yes
 PY_OK=no;   command -v python3 >/dev/null 2>&1 && PY_OK=yes
 NMAP_OK=no; command -v nmap    >/dev/null 2>&1 && NMAP_OK=yes
 TELNET_OK=no; command -v telnet >/dev/null 2>&1 && TELNET_OK=yes
+PARAMIKO_OK=no
+if [ "$PY_OK" = "yes" ] && python3 -c "import paramiko" >/dev/null 2>&1; then
+    PARAMIKO_OK=yes
+fi
 
-# Lab 01 butuh PHP CLI; Lab 05 butuh nmap + telnet. Lab 02/03/04/05 hanya
-# butuh Python 3 stdlib.
+# Lab 01 butuh PHP CLI; Lab 05 butuh nmap + telnet; Lab 06 & 07 butuh paramiko.
+# Lab 02/03/04 hanya butuh Python 3 stdlib; web Lab 06 juga stdlib.
 MISSING=()
 [ "$PHP_OK" = "no" ] && MISSING+=("php-cli")
 [ "$PY_OK"  = "no" ] && MISSING+=("python3")
 [ "$NMAP_OK" = "no" ] && MISSING+=("nmap")
 [ "$TELNET_OK" = "no" ] && MISSING+=("telnet")
+[ "$PARAMIKO_OK" = "no" ] && MISSING+=("python3-paramiko")
 
 if [ ${#MISSING[@]} -eq 0 ]; then
     echo -e "    [${GREEN}OK${NC}] php-cli  : $(php -v 2>/dev/null | head -1 | cut -d' ' -f1-2)"
     echo -e "    [${GREEN}OK${NC}] python3  : $(python3 --version 2>&1)"
+    echo -e "    [${GREEN}OK${NC}] paramiko : $(python3 -c 'import paramiko; print(paramiko.__version__)' 2>/dev/null)"
     echo -e "    [${GREEN}OK${NC}] nmap     : $(nmap --version 2>/dev/null | head -1)"
     echo -e "    [${GREEN}OK${NC}] telnet   : tersedia"
 else
@@ -129,7 +141,7 @@ echo ""
 
 # ---------- 2. Cek port bentrok ----------
 echo -e "${YELLOW}[2] Memeriksa port yang akan dipakai...${NC}"
-PORTS=(8001 8011 8002 8003 8013 8004 8014 8023 8024)
+PORTS=(8001 8011 8002 8003 8013 8004 8014 8023 8024 8006 8016 8022 8026 8027 8028)
 BUSY=()
 for p in "${PORTS[@]}"; do
     if (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
@@ -174,19 +186,28 @@ start_srv() {   # start_srv <nama> <port> <dir> <perintah...>
     # setsid + tutup semua fd: proses tidak boleh mewarisi stdin/stdout terminal,
     # kalau tidak shell pemanggil akan menggantung menunggu EOF.
     ( cd "$dir" && setsid "$@" </dev/null >"$log" 2>&1 & )
-    sleep 1
+    # Tunggu port siap (maks ~6 detik). Server SSH perlu generate host key
+    # pada start pertama, jadi bisa lebih lama dari 1 detik.
+    local ready=no
+    local _
+    for _ in {1..24}; do
+        sleep 0.25
+        if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+            ready=yes
+            break
+        fi
+    done
     # $! adalah pid pembungkus setsid, bukan pid server. Ambil pid sebenarnya
     # dari pemilik port supaya cleanup.sh bisa mematikannya dengan tepat.
     local real_pid
-    real_pid="$(ss -tlnpH "sport = :$port" 2>/dev/null | grep -oP 'pid=\K[0-9]+' | head -1)"
+    real_pid="$(ss -tlnpH "sport = :$port" 2>/dev/null | grep -oP 'pid=\K[0-9]+' | head -1 || true)"
     [ -n "$real_pid" ] && echo "$real_pid" >"$PID_DIR/$name.pid"
-    if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
-        exec 3>&- 2>/dev/null || true
-        if [ "${name#lab05}" != "$name" ]; then
-            echo -e "    [${GREEN}UP${NC}]   ${name}  telnet 127.0.0.1:${port}"
-        else
-            echo -e "    [${GREEN}UP${NC}]   ${name}  http://127.0.0.1:${port}"
-        fi
+    if [ "$ready" = "yes" ]; then
+        case "$name" in
+            lab05*)     echo -e "    [${GREEN}UP${NC}]   ${name}  telnet 127.0.0.1:${port}" ;;
+            lab06-ssh*|lab07-ssh*) echo -e "    [${GREEN}UP${NC}]   ${name}  ssh 127.0.0.1:${port}" ;;
+            *)          echo -e "    [${GREEN}UP${NC}]   ${name}  http://127.0.0.1:${port}" ;;
+        esac
     else
         echo -e "    [${RED}FAIL${NC}] ${name}  (lihat: $log)"
         return 1
@@ -203,6 +224,12 @@ start_srv lab04-vuln  8004 "$L/04-infiltrator/vulnerable"       python3 app.py  
 start_srv lab04-patch 8014 "$L/04-infiltrator/patched"          python3 app.py          || true
 start_srv lab05-vuln  8023 "$L/05-nmap-telnet/vulnerable"       python3 telnet_server.py || true
 start_srv lab05-patch 8024 "$L/05-nmap-telnet/patched"          python3 telnet_server.py || true
+start_srv lab06-vuln  8006 "$L/06-alpwned/vulnerable"           python3 app.py          || true
+start_srv lab06-patch 8016 "$L/06-alpwned/patched"              python3 app.py          || true
+start_srv lab06-ssh-vuln  8022 "$L/06-alpwned/vulnerable" env LAB06_HOST_KEY="$STATE_DIR/lab06-ssh-host-key-vuln" python3 ssh_server.py || true
+start_srv lab06-ssh-patch 8026 "$L/06-alpwned/patched"    env LAB06_HOST_KEY="$STATE_DIR/lab06-ssh-host-key-patched" python3 ssh_server.py || true
+start_srv lab07-ssh-vuln  8027 "$L/07-terraform-state/vulnerable" env LAB07_PORT=8027 LAB07_HOST_KEY="$STATE_DIR/lab07-ssh-host-key-vuln" python3 ssh_server.py || true
+start_srv lab07-ssh-patch 8028 "$L/07-terraform-state/patched"    env LAB07_PORT=8028 LAB07_HOST_KEY="$STATE_DIR/lab07-ssh-host-key-patched" python3 ssh_server.py || true
 
 # ---------- 6. Target privesc Lab 04 (opsional) ----------
 LAB04_USER="ctf"
@@ -302,6 +329,24 @@ Lab 05  Nmap Commands: Telnet -> Root  (simulasi Telnet, tanpa sudo)
   scan       : nmap -sV -p 8023 127.0.0.1   (target asli HackerDNA: port 23)
   catatan    : simulasi Python — tidak membuat akun OS / tidak mengubah
                password root sungguhan.
+
+Lab 06  Alpwned: SQLi -> SSH -> /etc/passwd Race -> Root  (simulasi, tanpa sudo)
+  vulnerable : http://127.0.0.1:8006     (guest / guest)
+               ssh ctf@127.0.0.1 -p 8022 (kredensial bocor di dashboard admin)
+  patched    : http://127.0.0.1:8016     (guest / guest)
+               ssh 127.0.0.1 -p 8026     (key-based saja; password ditolak)
+  catatan    : SQLi login -> dashboard bocorkan SSH ctf -> flag user
+               /etc/passwd world-writable + race passwd-reset.sh -> flag root.
+               Semua SSH & /etc/passwd disimulasikan di Python (Paramiko);
+               tidak membuat akun OS dan tidak menyentuh /etc/passwd host.
+
+Lab 07  The value the plan would not print (Terraform State -> DB password)
+  vulnerable : ssh kofi@127.0.0.1 -p 8027   (kofi / K0fi-Ag3nt-2026!)
+               baca state: /srv/jenkins/workspace/infra/terraform.tfstate.d/prod/
+  patched    : ssh kofi@127.0.0.1 -p 8028   (kofi / K0fi-Ag3nt-2026!)
+               state remote/terenkripsi; tidak ada password di agent.
+  catatan    : simulasi agent Jenkins build02 (Dunmere) via Paramiko;
+               tanpa sudo, tidak menyentuh host/Terraform/cloud sungguhan.
 
 Selesai praktik, matikan semua:
   ${CYAN}./cleanup.sh${NC}

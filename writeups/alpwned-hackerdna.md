@@ -2,8 +2,11 @@
 
 **Target:** [hackerdna.com/labs/alpwned](https://hackerdna.com/labs/alpwned) · **Tingkat:** Medium · **Environment:** Alpine Linux v3.22 (BusyBox) · **Flag:** 2 (user & root) · **Kategori:** SQL Injection, Authentication Bypass, SSH, Linux Privilege Escalation, File Permissions, Web Application Security
 
-> **Catatan:** Ini writeup untuk **target HackerDNA Alpwned**, bukan lab lokal
-> baru di repo `cyber-ctf`. Kerjakan hanya pada instance lab yang diberikan
+> **Catatan:** Ini writeup untuk **target HackerDNA Alpwned**. Repo ini juga
+> menyediakan replika lokal yang aman dijalankan tanpa sudo — web SQLi, SSH,
+> dan `/etc/passwd` disimulasikan di Python: lihat `labs/06-alpwned/` dan
+> [`06-alpwned-sqli-ssh-passwd-race-root.md`](06-alpwned-sqli-ssh-passwd-race-root.md).
+> Kumpulan lab tetap hanya boleh dipakai pada instance lab yang diberikan
 > HackerDNA (atau target yang punya izin tertulis). Sesuai aturan writeup
 > HackerDNA, **flag dan password target tidak ditampilkan**; tulisan ini memakai
 > placeholder. Nilai sebenarnya harus kamu ambil sendiri dari instance-mu.
