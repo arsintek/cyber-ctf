@@ -4,10 +4,10 @@
 # Author  : Agung Ribowo, S.Kom., M.Kom. (PT Arsindo Solusi Teknologi)
 # Repo    : https://github.com/arsintek/cyber-ctf
 # ==========================================================
-# Menyiapkan lingkungan untuk 7 lab: Command Injection, Client-side Auth
+# Menyiapkan lingkungan untuk 8 lab: Command Injection, Client-side Auth
 # Bypass, IDOR + Path Traversal, Infiltrator (JWT -> Root), Nmap Commands
-# (Telnet -> Root), Alpwned (SQLi -> SSH -> Root), dan Terraform State
-# (rahasia DB bocor di state file).
+# (Telnet -> Root), Alpwned (SQLi -> SSH -> Root), Terraform State
+# (rahasia DB bocor di state file), dan Include Me (LFI -> baca flag.txt).
 # Aman dijalankan berulang (idempoten).
 
 set -euo pipefail
@@ -41,6 +41,7 @@ Port yang dipakai:
   8006/8016  Lab 06 Alpwned (web)       (python3)
   8022/8026  Lab 06 Alpwned (SSH)       (python3 + paramiko, simulasi SSH)
   8027/8028  Lab 07 Terraform State     (python3 + paramiko, simulasi SSH)
+  8008/8018  Lab 08 Include Me (LFI)    (php)
 
 Catatan Lab 04: setup juga membuat user Linux 'ctf', flag user/root, dan
 watcher root untuk latihan privilege escalation. Butuh sudo. Lewati dengan
@@ -50,6 +51,11 @@ Catatan Lab 05, 06 & 07: Layanan Telnet/SSH dan filesystem target
 disimulasikan di Python — tidak butuh sudo, tidak membuat akun OS, dan tidak
 mengubah /etc/passwd atau password root sungguhan. Lab 07 tidak menyentuh
 Terraform atau kredensial cloud sungguhan.
+
+Catatan Lab 08: LFI lewat parameter page di PHP. Flag lab ada di
+labs/08-include-me/vulnerable/rootfs/flag.txt. Path absolut /flag.txt dan
+/etc/passwd dipetakan ke folder rootfs/ lab ini, jadi tidak butuh sudo dan
+tidak menulis ke root filesystem. Hanya jalankan di 127.0.0.1.
 EOF
 }
 
@@ -141,7 +147,7 @@ echo ""
 
 # ---------- 2. Cek port bentrok ----------
 echo -e "${YELLOW}[2] Memeriksa port yang akan dipakai...${NC}"
-PORTS=(8001 8011 8002 8003 8013 8004 8014 8023 8024 8006 8016 8022 8026 8027 8028)
+PORTS=(8001 8011 8002 8003 8013 8004 8014 8023 8024 8006 8016 8022 8026 8027 8028 8008 8018)
 BUSY=()
 for p in "${PORTS[@]}"; do
     if (exec 3<>"/dev/tcp/127.0.0.1/$p") 2>/dev/null; then
@@ -230,12 +236,14 @@ start_srv lab06-ssh-vuln  8022 "$L/06-alpwned/vulnerable" env LAB06_HOST_KEY="$S
 start_srv lab06-ssh-patch 8026 "$L/06-alpwned/patched"    env LAB06_HOST_KEY="$STATE_DIR/lab06-ssh-host-key-patched" python3 ssh_server.py || true
 start_srv lab07-ssh-vuln  8027 "$L/07-terraform-state/vulnerable" env LAB07_PORT=8027 LAB07_HOST_KEY="$STATE_DIR/lab07-ssh-host-key-vuln" python3 ssh_server.py || true
 start_srv lab07-ssh-patch 8028 "$L/07-terraform-state/patched"    env LAB07_PORT=8028 LAB07_HOST_KEY="$STATE_DIR/lab07-ssh-host-key-patched" python3 ssh_server.py || true
+start_srv lab08-vuln  8008 "$L/08-include-me/vulnerable/public"  php -S 127.0.0.1:8008 -t . || true
+start_srv lab08-patch 8018 "$L/08-include-me/patched/public"     php -S 127.0.0.1:8018 -t . || true
 
 # ---------- 6. Target privesc Lab 04 (opsional) ----------
 LAB04_USER="ctf"
 LAB04_PASS="1nfiltr4tor_Ctf_2026"
-LAB04_FLAG_USER="FLAG{jwt_weak_secret_to_admin_panel_c4a1e3d9}"
-LAB04_FLAG_ROOT="FLAG{world_writable_log_eval_to_root_59f2b7c1}"
+LAB04_FLAG_USER="1b01279a-ba00-4fcb-8eb5-68b856b3df6b"
+LAB04_FLAG_ROOT="d3f611f6-b08f-4bf0-9a69-42f8a404c39e"
 LAB04_LOG="/var/log/cyber-ctf-04.log"
 LAB04_WATCHER="/usr/local/bin/cyber-ctf-log-watcher.sh"
 
@@ -347,6 +355,13 @@ Lab 07  The value the plan would not print (Terraform State -> DB password)
                state remote/terenkripsi; tidak ada password di agent.
   catatan    : simulasi agent Jenkins build02 (Dunmere) via Paramiko;
                tanpa sudo, tidak menyentuh host/Terraform/cloud sungguhan.
+
+Lab 08  Include Me (LFI -> baca /flag.txt)
+  vulnerable : http://127.0.0.1:8008     (LFI pada parameter ?page=)
+  patched    : http://127.0.0.1:8018     (allowlist halaman)
+  catatan    : flag lab di rootfs/flag.txt; path absolut /flag.txt dan
+               /etc/passwd dipetakan ke rootfs/ lab (tanpa sudo).
+               Hanya untuk latihan di 127.0.0.1.
 
 Selesai praktik, matikan semua:
   ${CYAN}./cleanup.sh${NC}

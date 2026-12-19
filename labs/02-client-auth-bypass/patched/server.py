@@ -16,7 +16,7 @@ import hashlib, hmac, html, os, secrets, urllib.parse
 USER = "admin"
 # ponytail: password plaintext di demo; produksi pakai argon2/bcrypt + DB.
 PASS = "7f3a9c2e1b5d8f4a"
-FLAG = "FLAG{client_side_auth_is_not_auth_f4a4dea8}"
+FLAG = "56b9ede8-8632-4e3b-86e8-3f4ac0bffca6"
 
 SESSIONS = set()   # ponytail: in-memory, cukup untuk demo single-process.
 LOGIN_HTML = """<!DOCTYPE html><html><head><meta charset="utf-8">

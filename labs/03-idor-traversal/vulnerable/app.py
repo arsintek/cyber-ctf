@@ -26,8 +26,8 @@ USERS = {
 }
 PASSWORDS = {"guest": (3, "guest2026"), "admin": (1, "Cl3arD3sk_Adm1n_2026")}
 
-FLAG_USER = "FLAG{idor_breaks_access_control_e8ef8880}"
-FLAG_ROOT = "FLAG{path_traversal_to_root_4574a709}"
+FLAG_USER = "110ee167-34ab-4deb-baa7-bffeb0750b46"
+FLAG_ROOT = "cf47261c-d4af-4ee0-871d-42445fa0e38c"
 
 TICKETS = {
     1: {"id": 1, "owner_id": 1, "subject": "Confidential: Annual Security Audit",

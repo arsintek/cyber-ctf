@@ -1,6 +1,6 @@
 # Lab CTF — Belajar Keamanan Siber dari Nol
 
-Repositori ini berisi **7 latihan hacking** untuk pemula. Kamu tidak perlu
+Repositori ini berisi **8 latihan hacking** untuk pemula. Kamu tidak perlu
 tahu apa itu cyber security sebelumnya. Kalau bisa pakai terminal dan browser,
 kamu bisa mengerjakan semuanya.
 
@@ -22,10 +22,12 @@ menembus keamanan aplikasi tersebut.
 Contoh flag:
 
 ```
-FLAG{command_injection_md5_e8ef8880}
+b067c374-81f7-4b1f-b05b-7d884260355d
 ```
 
-Flag selalu diawali `FLAG{` dan diakhiri `}`.
+Flag di lab ini memakai format **UUID v4** (32 digit heksadesimal dengan pola
+`8-4-4-4-12`), meniru format flag HackerDNA. Contoh di atas adalah flag Lab 01.
+Pengecualian: jawaban Lab 07 berupa password database, bukan flag.
 
 ---
 
@@ -36,6 +38,7 @@ Flag selalu diawali `FLAG{` dan diakhiri `}`.
 | **Komputer** | Linux (Kali/Ubuntu) — disarankan pakai Virtual Machine |
 | **Terminal** | Aplikasi untuk mengetik perintah |
 | **Browser** | Chrome atau Firefox |
+| **PHP CLI** | Untuk Lab 01 & 08 — paket `php-cli` dipasang otomatis oleh `./setup.sh` bila belum ada |
 | **nmap & telnet** | Untuk Lab 05 — dipasang otomatis oleh `./setup.sh` bila belum ada |
 | **paramiko** | Untuk SSH simulasi Lab 06 & 07 — paket `python3-paramiko` dipasang otomatis oleh `./setup.sh` bila belum ada |
 
@@ -94,9 +97,9 @@ Buka browser, kunjungi `http://127.0.0.1:8001`. Selamat berburu flag!
 
 ---
 
-## Tujuh latihan, dari mudah ke sulit
+## Delapan latihan, dari mudah ke sulit
 
-Kerjakan **berurutan**. Lab 1–2 pemanasan; Lab 3–7 makin menantang.
+Kerjakan **berurutan**. Lab 1–2 pemanasan; Lab 3–8 makin menantang.
 
 ### Lab 01 — Command Injection (Mudah)
 
@@ -259,9 +262,9 @@ tertinggal di agent Jenkins menyimpannya dalam **plaintext**.
    resource `aws_db_instance` atau output `db_master_password`.
    Ingat: **jalankan `cat` dengan path lengkap atau `cd` dulu** — kalau dari
    `~`, `cat terraform.tfstate.backup` akan gagal `No such file or directory`.
-5. Jawaban lab ini **berupa password DB master produksi**, bukan format
-   `FLAG{...}`. Pastikan mengambil dari `terraform.tfstate` (serial aktif),
-   bukan password lama dari `.backup`.
+5. Jawaban lab ini **berupa password DB master produksi**, bukan flag UUID.
+   Pastikan mengambil dari `terraform.tfstate` (serial aktif), bukan password
+   lama dari `.backup`.
 
 > **Catatan:** seluruh SSH, filesystem, dan state Terraform disimulasikan di
 > Python + Paramiko pada port **8027/8028**. Tidak butuh sudo, tidak membuat
@@ -272,6 +275,35 @@ tertinggal di agent Jenkins menyimpannya dalam **plaintext**.
 menyimpan secret dalam plaintext; cara membedakan state aktif vs backup; serta
 perbaikan dengan remote backend terenkripsi (S3 + KMS), `manage_master_user_password`
 (RDS/Secrets Manager), dan pembersihan workspace agent.
+
+---
+
+### Lab 08 — Include Me: Local File Inclusion → `flag.txt` (Mudah)
+
+**Alamat:** http://127.0.0.1:8008
+**Versi patched:** http://127.0.0.1:8018
+
+Situs "Lumen Notes" memuat halaman berdasarkan parameter `?page=`, misalnya
+`index.php?page=about.html`. Tugasmu: baca **`/flag.txt`** dari server.
+
+**Rahasia yang bocor:** nilai `page` langsung dipakai di `include()` PHP tanpa
+validasi. Uji dulu dengan halaman palsu:
+
+- `index.php?page=test123.html` memunculkan warning `include(...): Failed to
+  open stream` — bukti file dimuat dinamis oleh `include()`.
+- `index.php?page=/etc/passwd` menampilkan isi file passwd.
+- `index.php?page=/flag.txt` menampilkan **flag**.
+
+**Yang kamu pelajari:** Local File Inclusion (LFI), kenapa input pengguna
+tidak boleh dijadikan path `include()`, bahaya pesan error yang membocorkan
+path internal, dan perbaikan dengan **allowlist halaman**.
+
+> **Catatan:** di lab lokal, path absolut `/flag.txt` dan `/etc/passwd`
+> dipetakan ke folder `labs/08-include-me/vulnerable/rootfs/` supaya lab
+> berjalan tanpa sudo dan tidak menulis ke root filesystem. Flag lab ada di
+> `rootfs/flag.txt` (di luar document root `public/`) dan berformat
+> **UUID v4** acak — sama seperti format flag HackerDNA. Di target HackerDNA
+> asli, `?page=/flag.txt` membaca `/flag.txt` sungguhan di server lab.
 
 ---
 
@@ -290,6 +322,7 @@ belajar; mencontek sebelum berusaha itu tidak.
 | `writeups/05-nmap-telnet-to-root.md` | Langkah Lab 05 (Nmap → Telnet → root) |
 | `writeups/06-alpwned-sqli-ssh-passwd-race-root.md` | Langkah Lab 06 lokal (SQLi → SSH → `/etc/passwd` race → root) |
 | `writeups/07-terraform-state.md` | Langkah Lab 07 (Terraform state → password DB produksi) |
+| `writeups/08-include-me.md` | Langkah Lab 08 (LFI `?page=` → `/flag.txt`) |
 | `writeups/alpwned-hackerdna.md` | Writeup target eksternal HackerDNA *Alpwned* (SQLi → SSH → root) |
 
 > `writeups/alpwned-hackerdna.md` adalah panduan untuk challenge HackerDNA
@@ -315,6 +348,7 @@ Setelah menemukan flag, buka versi **patched** (sudah diperbaiki):
 | 05 | `telnet 127.0.0.1 8023` | `telnet 127.0.0.1 8024` |
 | 06 | http://127.0.0.1:8006 + `ssh ctf@127.0.0.1 -p 8022` | http://127.0.0.1:8016 + SSH `127.0.0.1:8026` |
 | 07 | `ssh kofi@127.0.0.1 -p 8027` | `ssh kofi@127.0.0.1 -p 8028` |
+| 08 | http://127.0.0.1:8008 | http://127.0.0.1:8018 |
 
 Coba serang dengan cara yang sama. **Serangannya akan gagal.** Lalu buka
 file kodenya dan bandingkan: apa yang diubah?
@@ -327,7 +361,7 @@ kenapa perbaikannya bekerja itu yang membuatmu jadi ahli.
 ## Perintah yang sering dipakai
 
 ```bash
-./setup.sh              # nyalakan semua lab (01–07)
+./setup.sh              # nyalakan semua lab (01–08)
 ./setup.sh --no-privesc # nyalakan lab tanpa target privesc OS Lab 04
 ./cleanup.sh            # matikan semua lab, bersihkan sisa
 ./cleanup.sh --keep-logs    # matikan, tapi simpan log untuk diperiksa
@@ -341,9 +375,10 @@ Untuk memastikan semua lab berjalan benar:
 python3 solution/solve_all.py
 ```
 
-Kalau hasilnya `81/81 cek lolos`, berarti semuanya sehat. Untuk menguji Lab
-tertentu saja, misalnya: `python3 solution/solve_all.py 6` atau
-`python3 solution/solve_all.py 7`.
+Kalau semua cek berstatus `PASS` dan ringkasannya `cek lolos`, berarti
+semuanya sehat. Untuk menguji Lab tertentu saja, misalnya:
+`python3 solution/solve_all.py 6`, `python3 solution/solve_all.py 7`, atau
+`python3 solution/solve_all.py 8`.
 
 ---
 
@@ -377,6 +412,11 @@ Itu memang tujuannya, supaya kamu bisa belajar membobolnya.
    tidak menyentuh Terraform, cloud, atau kredensial produksi sungguhan.
    Membaca state Terraform tanpa izin pada sistem orang lain tetap merupakan
    tindakan ilegal.
+9. **Lab 08 hanya untuk latihan LFI di komputer sendiri.** Path absolut
+   `/flag.txt` dan `/etc/passwd` dipetakan ke folder `rootfs/` lab lokal,
+   dan flag lab ada di folder repo — bukan flag HackerDNA asli. Jangan memakai
+   payload LFI ke situs atau server milik orang lain tanpa izin tertulis.
+   Di HackerDNA, kerjakan hanya pada instance lab milikmu sendiri.
 
 Hacker sejati melindungi, bukan merusak. Kemampuan yang kamu pelajari di sini
 adalah pisau — bisa dipakai memasak atau melukai. Pilihan ada di kamu.
@@ -396,7 +436,8 @@ cyber-ctf/
 │   ├── 04-infiltrator/   ← JWT → admin → SSH → root (+ wordlist.txt)
 │   ├── 05-nmap-telnet/   ← Nmap → Telnet default creds → su root → flag root
 │   ├── 06-alpwned/       ← SQLi → dashboard leak → SSH → /etc/passwd race → root
-│   └── 07-terraform-state/ ← Jenkins agent build02 → baca state → password DB
+│   ├── 07-terraform-state/ ← Jenkins agent build02 → baca state → password DB
+│   └── 08-include-me/    ← LFI ?page= → baca /flag.txt
 ├── writeups/             ← jawaban + penjelasan
 ├── docs/                 ← panduan untuk fasilitator
 └── solution/             ← skrip pemeriksa otomatis

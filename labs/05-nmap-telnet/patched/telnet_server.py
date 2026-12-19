@@ -24,8 +24,8 @@ BIND = os.environ.get("LAB05_BIND", "127.0.0.1")
 PORT = int(os.environ.get("LAB05_PORT", "8024"))
 HOSTNAME = "target"
 
-FLAG_USER = "FLAG{telnet_default_creds_user_shell_4b7d2a91}"
-FLAG_ROOT = "FLAG{su_root_default_password_privesc_8c3e6f52}"
+FLAG_USER = "db246410-8d12-45b4-a401-5aec7ab3c102"
+FLAG_ROOT = "457e926a-e26d-48c7-b94d-d0eb3481f7cd"
 
 # FIX: kredensial kuat, akun default dikunci, root tidak boleh login Telnet.
 ADMIN_USER = "admin"

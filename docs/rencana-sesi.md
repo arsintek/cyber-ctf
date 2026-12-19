@@ -4,13 +4,13 @@
 | :---: | :--- | :--- |
 | 8 | Web Exploitation — inspeksi klien, broken access control | Lab 02 (auth bypass), Lab 03 tahap 1 (IDOR) |
 | 9 | Web Exploitation — SQLi, XSS, command injection | Lab 01 (command injection) |
-| 10 | Web Exploitation — traversal, LFI, upload | Lab 03 tahap 3 (path traversal) |
+| 10 | Web Exploitation — traversal, LFI, upload | Lab 03 tahap 3 (path traversal), Lab 08 (LFI `?page=`) |
 | 11 | Web & API Security — JWT, broken access control, credential leak | Lab 04 tahap 1–4 (web) |
 | 12 | Linux Privilege Escalation — enumerasi, cron/log injection, SUID | Lab 04 tahap 5 (user `ctf` → root) |
 | 13 | Layanan lama & kredensial default — Nmap, Telnet, privesc | Lab 05 (recon → telnet → `su root` → flag root) |
 | 14 | Web injection, kebocoran kredensial & file permission/TOCTOU | Lab 06 (SQLi → dashboard leak → SSH → race `/etc/passwd` → root) |
 | 15 | CI/CD & IaC security — Terraform state, secret management | Lab 07 (state lokal → password DB → bandingkan patched) |
-| 16 | Mock exam terpadu | Ketujuh lab, versi vulnerable, berbatas waktu |
+| 16 | Mock exam terpadu | Kedelapan lab, versi vulnerable, berbatas waktu |
 | 17 | Evaluasi akhir | Bandingkan vulnerable vs patched, diskusi fix |
 
 Lab 03 sengaja dipakai di dua sesi (8 dan 10) karena merupakan rantai —
@@ -47,6 +47,15 @@ Manager) sehingga agent tidak menyimpan plaintext. Seluruh host dan state
 disimulasikan di Python + Paramiko — tanpa sudo dan tanpa menyentuh Terraform
 atau cloud sungguhan.
 
+Lab 08 mengangkat tema **Local File Inclusion (LFI)** lewat parameter `?page=`
+pada aplikasi PHP. Peserta membuka halaman palsu (mis.
+`index.php?page=test123.html`) untuk melihat warning `include()`, menguji
+`?page=/etc/passwd`, lalu membaca `/flag.txt`. Di lab lokal path absolut
+dipetakan ke folder `rootfs/` (`vulnerable/rootfs/flag.txt`) sehingga tidak
+butuh sudo dan tidak menulis ke root filesystem. Versi patched (port **8018**)
+memakai allowlist halaman sehingga `/flag.txt`, traversal, dan wrapper
+`php://filter` ditolak.
+
 ---
 
 ## Prasyarat
@@ -60,8 +69,9 @@ atau cloud sungguhan.
 | 05 | Python 3.8+ (stdlib) · `nmap` + `telnet` untuk pengerjaan manual (dipasang `setup.sh`; `nc` bisa jadi alternatif) |
 | 06 | Python 3.8+ (web stdlib) · `python3-paramiko` untuk SSH simulasi (dipasang `setup.sh` bila belum ada) · tanpa sudo |
 | 07 | Python 3.8+ (stdlib) · `python3-paramiko` untuk SSH simulasi (dipasang `setup.sh` bila belum ada) · tanpa sudo |
+| 08 | PHP 7.4+ CLI (`php-cli`) · tanpa dependensi tambahan · tanpa sudo |
 
 Tidak ada Docker. Semua kebutuhan dipasang lewat apt oleh `setup.sh`; tidak
-ada langkah `pip install` manual. Lab 01–05 cukup memakai yang sudah ada di VM
+ada langkah `pip install` manual. Lab 01–05 dan 08 cukup memakai yang sudah ada di VM
 Kali peserta, sedangkan Lab 06–07 memakai `python3-paramiko` bila belum
 terpasang.

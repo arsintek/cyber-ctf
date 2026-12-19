@@ -42,8 +42,8 @@ setelah `su root` masih ada **flag root** yang menunggu di `/root/`.
 
 | Flag | Lokasi (lokal) | Nilai lab lokal (repo ini) | Lokasi (HackerDNA) | Nilai HackerDNA |
 | :--- | :--- | :--- | :--- | :--- |
-| User | `/home/user/flag-user.txt` | `FLAG{telnet_default_creds_user_shell_4b7d2a91}` | `/home/user/flag-user.txt` | format UUID — ambil langsung dari target |
-| Root | `/root/flag-root-lab05.txt` | `FLAG{su_root_default_password_privesc_8c3e6f52}` | `/root/flag-root.txt` | format UUID — ambil langsung dari target |
+| User | `/home/user/flag-user.txt` | `db246410-8d12-45b4-a401-5aec7ab3c102` | `/home/user/flag-user.txt` | format UUID — ambil langsung dari target |
+| Root | `/root/flag-root-lab05.txt` | `457e926a-e26d-48c7-b94d-d0eb3481f7cd` | `/root/flag-root.txt` | format UUID — ambil langsung dari target |
 
 ---
 
@@ -192,7 +192,7 @@ cat /home/user/flag-user.txt
 
 ```
 # lab lokal
-FLAG{telnet_default_creds_user_shell_4b7d2a91}
+db246410-8d12-45b4-a401-5aec7ab3c102
 
 # HackerDNA asli: flag berformat UUID, ambil langsung dari file di target
 ```
@@ -278,7 +278,7 @@ cat /root/flag-root.txt
 
 ```
 # lab lokal
-FLAG{su_root_default_password_privesc_8c3e6f52}
+457e926a-e26d-48c7-b94d-d0eb3481f7cd
 ```
 
 Selesai — kedua flag (user & root) sudah didapat. Di lab lokal, tutup sesi
@@ -368,8 +368,8 @@ stdlib saja, tanpa pip, tanpa Docker, tanpa sudo**.
 | Login vulnerable (user) | `user` / `user` |
 | Login vulnerable (root, langsung) | `root` / `root` |
 | Login patched | `admin` / `L4b05-Hard3n3d-Str0ng!` |
-| Flag user | `FLAG{telnet_default_creds_user_shell_4b7d2a91}` |
-| Flag root | `FLAG{su_root_default_password_privesc_8c3e6f52}` |
+| Flag user | `db246410-8d12-45b4-a401-5aec7ab3c102` |
+| Flag root | `457e926a-e26d-48c7-b94d-d0eb3481f7cd` |
 
 **Yang disimulasikan server vulnerable:**
 

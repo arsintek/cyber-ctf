@@ -16,7 +16,7 @@ var CREDS = {
   pass: '\x37\x66\x33\x61\x39\x63\x32\x65\x31\x62\x35\x64\x38\x66\x34\x61'
 };
 
-var FLAG_CODES = '102,52,97,52,100,101,97,56,45,...';
+var FLAG_CODES = '53,54,98,57,101,100,101,56,45,56,...';
 ```
 
 ---
@@ -35,9 +35,9 @@ var FLAG_CODES = '102,52,97,52,100,101,97,56,45,...';
 Flag disimpan sebagai kode ASCII desimal:
 
 ```python
->>> codes = '102,52,97,52,100,101,97,56,45,99,51,100,53,45,52,100,48,55,45,56,50,52,100,45,50,52,97,97,50,97,48,100,102,56,101,101'
+>>> codes = '53,54,98,57,101,100,101,56,45,56,54,51,50,45,52,101,51,98,45,56,54,101,56,45,51,102,52,97,99,48,98,102,102,99,97,54'
 >>> ''.join(chr(int(n)) for n in codes.split(','))
-'FLAG{client_side_auth_is_not_auth_f4a4dea8}'
+'56b9ede8-8632-4e3b-86e8-3f4ac0bffca6'
 ```
 
 Selesai. Tidak perlu memasukkan kredensial.
@@ -50,7 +50,7 @@ Kalau malas decode, buka DevTools → Console:
 
 ```javascript
 retrieveFlag()
-// "FLAG{client_side_auth_is_not_auth_f4a4dea8}"
+// "56b9ede8-8632-4e3b-86e8-3f4ac0bffca6"
 ```
 
 Atau lewati validasi sama sekali:

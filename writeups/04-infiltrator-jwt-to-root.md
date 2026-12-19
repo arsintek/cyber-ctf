@@ -36,8 +36,8 @@ tetapi kali ini masuknya lewat kelemahan **JWT** dan berakhir di **root shell**.
 
 | Flag | Lokasi | Nilai lab lokal (repo ini) | Nilai instance HackerDNA |
 | :--- | :--- | :--- | :--- |
-| User | `/home/ctf/flag-user.txt` | `FLAG{jwt_weak_secret_to_admin_panel_c4a1e3d9}` | `4ba2f557-c4fb-429e-4a18-89513f62eb25` |
-| Root | `/root/flag-root.txt` | `FLAG{world_writable_log_eval_to_root_59f2b7c1}` | `785fe977-4ddd-4fe7-62e7-4c347a4fe172` |
+| User | `/home/ctf/flag-user.txt` | `1b01279a-ba00-4fcb-8eb5-68b856b3df6b` | `4ba2f557-c4fb-429e-4a18-89513f62eb25` |
+| Root | `/root/flag-root.txt` | `d3f611f6-b08f-4bf0-9a69-42f8a404c39e` | `785fe977-4ddd-4fe7-62e7-4c347a4fe172` |
 
 ---
 
@@ -223,7 +223,7 @@ cat /home/ctf/flag-user.txt
 
 ```
 # lab lokal
-FLAG{jwt_weak_secret_to_admin_panel_c4a1e3d9}
+1b01279a-ba00-4fcb-8eb5-68b856b3df6b
 
 # instance HackerDNA asli
 4ba2f557-c4fb-429e-4a18-89513f62eb25
@@ -304,7 +304,7 @@ cat /root/flag-root.txt
 
 ```
 # lab lokal
-FLAG{world_writable_log_eval_to_root_59f2b7c1}
+d3f611f6-b08f-4bf0-9a69-42f8a404c39e
 
 # instance HackerDNA asli
 785fe977-4ddd-4fe7-62e7-4c347a4fe172

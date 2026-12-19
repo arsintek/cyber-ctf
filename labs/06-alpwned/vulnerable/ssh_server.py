@@ -46,8 +46,8 @@ HOST_KEY_PATH = os.environ.get(
 SSH_USER = "ctf"
 SSH_PASS = "Alpwn3d_Ctf_2026"
 
-FLAG_USER = "FLAG{alpwned_sqli_ssh_credential_leak_to_user_7c4e1a92}"
-FLAG_ROOT = "FLAG{alpwned_passwd_race_to_root_3f9b6d10}"
+FLAG_USER = "a2119830-e1fd-4b72-9e8a-e94892e54276"
+FLAG_ROOT = "27aec492-0b17-4269-97f9-a38051c449e2"
 
 # ------------------------------------------------------------------ virtual FS
 FS_LOCK = threading.RLock()

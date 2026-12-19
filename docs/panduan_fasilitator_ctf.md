@@ -39,10 +39,20 @@ simulasi `build02` (port 8027/8028), menemukan workspace
 `/srv/jenkins/workspace/infra`, lalu membaca `terraform.tfstate` milik
 workspace `prod`. Nilai `(sensitive value)` di console `terraform plan`
 hanya masking tampilan; state file menyimpan password DB dalam plaintext.
-Jawaban lab ini berupa **password DB master produksi** (bukan `FLAG{...}`).
+Jawaban lab ini berupa **password DB master produksi** (bukan flag UUID).
 Versi patched memindahkan state ke backend S3+KMS dan memakai
 `manage_master_user_password = true`. Seluruh filesystem/SSH disimulasikan —
 tidak butuh sudo dan tidak menyentuh Terraform/cloud sungguhan.
+
+**Lab 08 (Include Me: LFI `?page=` → `/flag.txt`)** adalah modul Web
+Exploitation untuk sesi 10 bersama path traversal Lab 03. Peserta membuka
+situs PHP "Lumen Notes" (port **8008**), mencoba halaman palsu untuk melihat
+warning `include()`, mengonfirmasi LFI dengan `?page=/etc/passwd`, lalu
+membaca `/flag.txt`. Di lab lokal path absolut dipetakan ke folder `rootfs/`
+(`vulnerable/rootfs/flag.txt`) sehingga tidak butuh sudo dan tidak menulis ke
+root filesystem. Versi patched (port **8018**) memakai allowlist halaman.
+Ingatkan peserta: flag lab lokal berbeda dari flag HackerDNA asli, dan teknik
+ini hanya boleh dipakai pada lab milik sendiri.
 
 ---
 
@@ -121,16 +131,27 @@ tidak butuh sudo dan tidak menyentuh Terraform/cloud sungguhan.
 | 5 | "Baca JSON-nya dengan path lengkap/`cd` dulu, lalu cari field `password` atau output `db_master_password`. Bisa pakai `grep -iE 'password|master|secret' terraform.tfstate`." |
 | 6 | "Bandingkan dengan port 8028 (patched): ke mana state pindah, bagaimana password DB dikelola, dan kenapa tidak ada lagi plaintext di agent?" |
 
+### Lab 08
+
+| Level | Hint |
+| :---: | :--- |
+| 1 | "Perhatikan alamat halaman: ada parameter `?page=home.html`. Coba ganti dengan nama file yang tidak ada, mis. `?page=test123.html`." |
+| 2 | "Pesan `Warning: include(...): Failed to open stream` artinya isi parameter `page` langsung dipakai sebagai path file di `include()`." |
+| 3 | "Kalau `include()` bisa membuka file apa pun yang bisa dibaca web server, file apa yang selalu ada di Linux untuk uji LFI? Coba `?page=/etc/passwd`." |
+| 4 | "Sekarang cari file flag di root filesystem. Di target HackerDNA asli namanya `/flag.txt`; di lab lokal path absolut dipetakan ke `rootfs/`." |
+| 5 | "Buka `http://127.0.0.1:8008/index.php?page=/flag.txt` atau pakai `curl`." |
+| 6 | "Bandingkan dengan port 8018 (patched): kenapa `?page=/flag.txt`, `../rootfs/flag.txt`, dan `php://filter` ditolak? Apa bedanya dengan memblokir string `../` saja?" |
+
 ---
 
 ## Rubrik penilaian
 
 | Komponen | Bobot | Indikator |
 | :--- | :---: | :--- |
-| Flag terkumpul | 40% | Lab 01: 1 flag · Lab 02: 1 flag · Lab 03: 2 flag · Lab 04: 2 flag (opsional) · Lab 05: 2 flag · Lab 06: 2 flag · Lab 07: 1 password DB (bukan format `FLAG{}`) |
+| Flag terkumpul | 40% | Lab 01: 1 flag · Lab 02: 1 flag · Lab 03: 2 flag · Lab 04: 2 flag (opsional) · Lab 05: 2 flag · Lab 06: 2 flag · Lab 07: 1 password DB (bukan flag UUID) · Lab 08: 1 flag |
 | Writeup | 30% | Menjelaskan **akar masalah**, bukan hanya langkah |
 | Analisis perbaikan | 20% | Menyebut fix yang benar (bukan blocklist) |
-| Presentasi | 10% | Bisa menjelaskan rantai Lab 03 / Lab 04 / Lab 05 / Lab 06 / Lab 07 tanpa membaca catatan |
+| Presentasi | 10% | Bisa menjelaskan rantai Lab 03 / Lab 04 / Lab 05 / Lab 06 / Lab 07 / Lab 08 tanpa membaca catatan |
 
 **Bukan penilaian:** kecepatan menemukan flag pertama. Yang dinilai adalah
 pemahaman setelah flag ketemu.
@@ -159,6 +180,9 @@ pemahaman setelah flag ketemu.
 | Jawaban Lab 07 ditolak / salah | Mengambil password dari `terraform.tfstate.backup` (serial 41 = password lama) | Ambil dari `terraform.tfstate` (serial 42 = state aktif/live); cek field `serial` |
 | `jq` atau `grep ... \| head` gagal di Lab 07 | Simulator hanya mendukung sebagian perintah dan tidak mendukung pipe | Pakai `grep -iE 'password|master|secret' terraform.tfstate` tanpa pipe, atau `cat` lalu baca JSON-nya |
 | Mengira `(sensitive value)` membuat state aman | `sensitive` hanya masking tampilan `plan`/output | Jelaskan state Terraform tetap menyimpan nilai plaintext; perbaiki dengan remote backend terenkripsi + secret manager/RDS managed password |
+| LFI Lab 08 hanya mencoba `/flag.txt` lalu bingung karena 404 | Di lab lokal `public/` adalah document root; `/flag.txt` bukan file di host | Gunakan `?page=/flag.txt` (dipetakan ke `rootfs/flag.txt`), atau `rootfs/flag.txt` lewat path traversal relatif dari `public/`; pastikan parameter ditulis di `index.php?page=...` |
+| Payload Lab 08 `?page=/etc/passwd` hanya menampilkan 404 / halaman Home | URL diakses tanpa `/index.php?page=` atau server salah port | Buka `http://127.0.0.1:8008/index.php?page=/etc/passwd`; patched ada di port 8018 dan memang menolak dengan 404 |
+| Mengira fix LFI cukup dengan menghapus string `../` | Blocklist mudah dilewati (path absolut, wrapper `php://filter`, encoding) | Tunjukkan allowlist halaman di `patched/public/index.php` — input user tidak pernah menjadi path file |
 
 ---
 

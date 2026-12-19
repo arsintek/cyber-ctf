@@ -18,10 +18,10 @@ NC='\033[0m'
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STATE_DIR="$HOME/.cyber-ctf"
 PID_DIR="$STATE_DIR/pids"
-PORTS=(8001 8011 8002 8003 8013 8004 8014 8023 8024 8006 8016 8022 8026 8027 8028)
+PORTS=(8001 8011 8002 8003 8013 8004 8014 8023 8024 8006 8016 8022 8026 8027 8028 8008 8018)
 
 # Lab 04 menyiapkan watcher root & user Linux; perlu sudo untuk membersihkan.
-# Lab 05, 06 & 07 sepenuhnya simulasi Python — tidak ada akun OS / /etc/passwd
+# Lab 05–08 sepenuhnya simulasi Python/PHP — tidak ada akun OS / /etc/passwd
 # asli yang perlu dibersihkan (host key SSH disimpan di direktori state).
 if [ "${EUID:-$(id -u)}" -eq 0 ]; then
     SUDO=""
@@ -93,7 +93,7 @@ SWEPT=0
 # php -S yang menunjuk ke direktori lab ini
 PHP_PIDS="$(ps -eo pid=,args= 2>/dev/null | grep -F "php -S 127.0.0.1:80" | grep -F "$SCRIPT_DIR" | awk '{print $1}')"
 # fallback: php -S di port lab, walau working dir tidak terbaca
-[ -z "$PHP_PIDS" ] && PHP_PIDS="$(ps -eo pid=,args= 2>/dev/null | grep -E "php -S 127\.0\.0\.1:(8001|8011)" | grep -v grep | awk '{print $1}')"
+[ -z "$PHP_PIDS" ] && PHP_PIDS="$(ps -eo pid=,args= 2>/dev/null | grep -E "php -S 127\.0\.0\.1:(8001|8011|8008|8018)" | grep -v grep | awk '{print $1}')"
 
 for pid in $PHP_PIDS; do
     [ -n "$pid" ] || continue

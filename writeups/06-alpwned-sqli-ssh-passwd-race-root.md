@@ -46,8 +46,8 @@ kredensial SSH, dan kredensial SSH membuka jalan ke miskonfigurasi
 
 | Flag | Lokasi | Nilai lab lokal (repo ini) | Nilai HackerDNA asli |
 | :--- | :--- | :--- | :--- |
-| User | `/home/flag-user.txt` | `FLAG{alpwned_sqli_ssh_credential_leak_to_user_7c4e1a92}` | ambil dari instance-mu |
-| Root | `/root/flag-root.txt` | `FLAG{alpwned_passwd_race_to_root_3f9b6d10}` | ambil dari instance-mu |
+| User | `/home/flag-user.txt` | `a2119830-e1fd-4b72-9e8a-e94892e54276` | ambil dari instance-mu |
+| Root | `/root/flag-root.txt` | `27aec492-0b17-4269-97f9-a38051c449e2` | ambil dari instance-mu |
 
 ---
 
@@ -197,7 +197,7 @@ Flag user ada di `/home/flag-user.txt` — **bukan** di dalam home `ctf`:
 
 ```bash
 cat /home/flag-user.txt
-# FLAG{alpwned_sqli_ssh_credential_leak_to_user_7c4e1a92}
+# a2119830-e1fd-4b72-9e8a-e94892e54276
 ```
 
 **Flag user didapat.** Jangan berhenti di sini — masih ada flag root.
@@ -333,7 +333,7 @@ su pwnroot
 id
 # uid=0(pwnroot) gid=0(root) groups=0(root)
 cat /root/flag-root.txt
-# FLAG{alpwned_passwd_race_to_root_3f9b6d10}
+# 27aec492-0b17-4269-97f9-a38051c449e2
 ```
 
 **Jika gagal**, kemungkinan script reset menang sebelum `su` selesai membaca
@@ -480,8 +480,8 @@ sudo yang dibutuhkan untuk Lab 06.
 | SSH vulnerable | `ctf` / `Alpwn3d_Ctf_2026` di `127.0.0.1:8022` |
 | Akun root tambahan (dibuat sendiri) | `pwnroot` / `Pwn3d-Alpwned!`, UID 0 |
 | Hash SHA-256 crypt contoh | `$5$c4tKl98TUx2IfX56$Ky9QbyVslv9fffqyDRQlc2lSxPxOgsNmBYGv6u2mOz1` |
-| Flag user | `FLAG{alpwned_sqli_ssh_credential_leak_to_user_7c4e1a92}` di `/home/flag-user.txt` |
-| Flag root | `FLAG{alpwned_passwd_race_to_root_3f9b6d10}` di `/root/flag-root.txt` |
+| Flag user | `a2119830-e1fd-4b72-9e8a-e94892e54276` di `/home/flag-user.txt` |
+| Flag root | `27aec492-0b17-4269-97f9-a38051c449e2` di `/root/flag-root.txt` |
 | SSH patched | `127.0.0.1:8026`, key-based saja — password ditolak |
 
 ### Yang disimulasikan di SSH vulnerable

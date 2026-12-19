@@ -10,7 +10,7 @@ Jenkins agent Dunmere · **Workspace job:** `/srv/jenkins/workspace/infra` ·
 > menyimpan nilai aslinya di **state file** yang tertinggal di agent Jenkins
 > `build02`. Tujuannya: dapatkan **password master database produksi**.
 
-Berbeda dari Lab 01–06, jawaban lab ini **bukan string `FLAG{...}`**, melainkan
+Berbeda dari Lab 01–06, jawaban lab ini **bukan flag UUID**, melainkan
 password DB master produksi itu sendiri.
 
 > **Mode pengerjaan lokal repo ini:** seluruh SSH, filesystem, akun `kofi`,

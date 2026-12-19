@@ -74,7 +74,7 @@ x; cat /flag.txt #
 ```
 
 ```
-FLAG{command_injection_md5_e8ef8880}
+b067c374-81f7-4b1f-b05b-7d884260355d
 ```
 
 ---
